@@ -127,9 +127,18 @@ pip install -r requirements.txt
 
 #### Option 1: One-Click Launch (Windows)
 
+**If using Command Prompt (`cmd`):**
 ```bash
 # From the project root directory
 start_all.bat
+```
+
+**If using PowerShell:**
+```powershell
+# From the project root directory (note the .\ prefix)
+.\start_all.ps1
+# or
+.\start_all.bat
 ```
 
 This starts all 7 services automatically and opens the dashboard.
