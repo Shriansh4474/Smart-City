@@ -9,11 +9,11 @@
 
 // ─── State ───────────────────────────────────────────────────────────────────
 const sensorsByZone = new Map(); // zone -> Map(sensor_id -> data)
-const alerts = [];
+const activeAlerts = new Map(); // zone -> alertEvent
 let co2Chart;
 let renderScheduled = false;
 let chartCycleCount = 0;
-const RENDER_THROTTLE_MS = 5000;
+const RENDER_THROTTLE_MS = 1000;
 
 // ─── DOM Elements ────────────────────────────────────────────────────────────
 const connectionDot   = document.getElementById('connection-dot');
@@ -71,7 +71,7 @@ function initChart() {
                     ticks: { color: '#94a3b8' },
                     grid: { color: '#334155' },
                     min: 300,
-                    suggestedMax: 1200
+                    suggestedMax: 1800
                 }
             },
             plugins: {
@@ -94,17 +94,21 @@ function initChart() {
     });
 }
 
-// Buffer zone averages per time tick, then update chart periodically
-const chartBuffer = new Map(); // zone -> { sum, count } for current tick
+// Buffer zone MAX CO₂ per time tick, then update chart periodically
+// We track MAX (not average) so that spikes above 1000ppm are visible on the chart.
+// With 10 sensors per zone, averaging would dilute a single spike (e.g. 1500ppm)
+// down to ~555ppm — hiding it below the threshold line.
+const chartBuffer = new Map(); // zone -> { max, sum, count } for current tick
 
 function bufferChartData(event) {
     const zone = event.zone;
     if (!chartBuffer.has(zone)) {
-        chartBuffer.set(zone, { sum: 0, count: 0 });
+        chartBuffer.set(zone, { max: 0, sum: 0, count: 0 });
     }
     const buf = chartBuffer.get(zone);
     buf.sum += event.co2_ppm;
     buf.count += 1;
+    if (event.co2_ppm > buf.max) buf.max = event.co2_ppm;
 }
 
 function flushChartBuffer() {
@@ -136,7 +140,7 @@ function flushChartBuffer() {
     });
 
     chartBuffer.forEach((buf, zone) => {
-        const avgCo2 = Math.round(buf.sum / buf.count);
+        const maxCo2 = buf.max;
         let dataset = co2Chart.data.datasets.find(ds => ds.label === zone);
 
         if (!dataset) {
@@ -156,7 +160,7 @@ function flushChartBuffer() {
             co2Chart.data.datasets.push(dataset);
         }
 
-        dataset.data.push(avgCo2);
+        dataset.data.push(maxCo2);
         if (dataset.data.length > MAX_POINTS) {
             dataset.data.shift();
         }
@@ -172,15 +176,31 @@ function updateStatsBar() {
     let totalCo2 = 0;
     let co2Count = 0;
     let alertNodes = 0;
+    let alertsChanged = false;
 
     sensorsByZone.forEach((sensors, zone) => {
+        let maxCo2 = 0;
         sensors.forEach(sensor => {
             totalNodes++;
             totalCo2 += sensor.co2_ppm;
             co2Count++;
+            if (sensor.co2_ppm > maxCo2) maxCo2 = sensor.co2_ppm;
             if (sensor.co2_ppm >= 1000) alertNodes++;
         });
+
+        // Clear resolved alerts (wait 6s to account for batching delays)
+        if (maxCo2 < 1000) {
+            const existingAlert = activeAlerts.get(zone);
+            if (existingAlert && (Date.now() - existingAlert.localReceivedAt > 6000)) {
+                activeAlerts.delete(zone);
+                alertsChanged = true;
+            }
+        }
     });
+
+    if (alertsChanged) {
+        renderAlerts();
+    }
 
     statNodes.textContent = totalNodes;
     statZones.textContent = sensorsByZone.size;
@@ -201,16 +221,14 @@ function scheduleRender() {
 
 function renderZoneGrid() {
     sensorGrid.innerHTML = '';
+    zoneCountBadge.textContent = `${sensorsByZone.size} zones`;
 
-    const sortedZones = Array.from(sensorsByZone.keys()).sort();
-    zoneCountBadge.textContent = `${sortedZones.length} zones`;
-
-    sortedZones.forEach(zone => {
-        const sensors = sensorsByZone.get(zone);
+    // 1. Compute aggregates for all zones
+    const zoneDataList = [];
+    sensorsByZone.forEach((sensors, zone) => {
         const sensorArr = Array.from(sensors.values());
         const count = sensorArr.length;
 
-        // Compute zone aggregates
         let sumCo2 = 0, sumTemp = 0, sumHum = 0, maxCo2 = 0;
         let latestTime = '';
         sensorArr.forEach(s => {
@@ -224,14 +242,45 @@ function renderZoneGrid() {
         const avgCo2  = Math.round(sumCo2 / count);
         const avgTemp = (sumTemp / count).toFixed(1);
         const avgHum  = (sumHum / count).toFixed(1);
-        const isAlert = maxCo2 >= 1000;
+        
+        let alertScore = 0;
+        if (maxCo2 >= 1500) alertScore = 2; // Critical
+        else if (maxCo2 >= 1000) alertScore = 1; // Warning
+
+        zoneDataList.push({
+            zone, count, avgCo2, maxCo2, avgTemp, avgHum, latestTime, alertScore
+        });
+    });
+
+    // 2. Sort: Active alerts first (Critical > Warning > Normal), then alphabetically
+    zoneDataList.sort((a, b) => {
+        if (a.alertScore !== b.alertScore) {
+            return b.alertScore - a.alertScore; // Descending alert score
+        }
+        return a.zone.localeCompare(b.zone); // Alphabetical tie-breaker
+    });
+
+    // 3. Render
+    zoneDataList.forEach(data => {
+        const { zone, count, avgCo2, maxCo2, avgTemp, avgHum, latestTime, alertScore } = data;
+        const isCritical = alertScore === 2;
+        const isWarning  = alertScore === 1;
+        const isAlert    = isCritical || isWarning;
         const timeStr = latestTime ? new Date(latestTime).toLocaleTimeString() : '--';
 
+        // Status badge
+        let statusBadge = '<span class="zone-status status-normal">NORMAL</span>';
+        if (isCritical) {
+            statusBadge = '<span class="zone-status status-critical">⚠ CRITICAL</span>';
+        } else if (isWarning) {
+            statusBadge = '<span class="zone-status status-warning">⚠ WARNING</span>';
+        }
+
         const card = document.createElement('div');
-        card.className = `sensor-card ${isAlert ? 'alert-active' : ''}`;
+        card.className = `sensor-card ${isCritical ? 'alert-critical' : ''} ${isWarning ? 'alert-warning' : ''}`;
         card.innerHTML = `
             <div class="sensor-zone">${zone} <span class="zone-sensor-count">${count} sensors</span></div>
-            <div class="sensor-id">Zone Avg | MQTT</div>
+            <div class="sensor-id">Zone Avg | MQTT ${statusBadge}</div>
             <div class="metric">
                 <span>Avg CO\u2082</span>
                 <span class="metric-val ${isAlert ? 'high-co2' : ''}">${avgCo2} ppm</span>
@@ -274,13 +323,24 @@ function processSensorEvent(event) {
 
 // ─── Alerts ──────────────────────────────────────────────────────────────────
 function updateAlerts(alertEvent) {
-    alerts.unshift(alertEvent);
-    if (alerts.length > 30) alerts.pop();
+    alertEvent.localReceivedAt = Date.now();
+    activeAlerts.set(alertEvent.zone, alertEvent);
+    renderAlerts();
+    updateStatsBar();
+}
 
-    alertCount.textContent = alerts.length;
+function renderAlerts() {
+    const alertsList = Array.from(activeAlerts.values()).sort((a, b) => b.localReceivedAt - a.localReceivedAt);
+    
+    alertCount.textContent = alertsList.length;
     alertsContainer.innerHTML = '';
+    
+    if (alertsList.length === 0) {
+        alertsContainer.innerHTML = '<div class="no-alerts">No active alerts. Air quality is good across all 30 zones.</div>';
+        return;
+    }
 
-    alerts.forEach(alert => {
+    alertsList.forEach(alert => {
         const item = document.createElement('div');
         const isCritical = alert.severity === 'CRITICAL';
         item.className = `alert-item ${isCritical ? 'critical' : 'warning'}`;

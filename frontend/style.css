@@ -63,15 +63,21 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .sensor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; max-height: 700px; overflow-y: auto; padding-right: 5px; }
 .sensor-card { background-color: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
 .sensor-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
-.sensor-card.alert-active { border-color: var(--accent-red); background-color: rgba(239,68,68,0.05); box-shadow: 0 0 10px rgba(239,68,68,0.2); }
+.sensor-card.alert-critical { border-color: var(--accent-red); background-color: rgba(239,68,68,0.08); box-shadow: 0 0 12px rgba(239,68,68,0.3); animation: pulseRed 2s ease-in-out infinite; }
+.sensor-card.alert-warning { border-color: var(--accent-orange); background-color: rgba(245,158,11,0.08); box-shadow: 0 0 10px rgba(245,158,11,0.2); }
 .sensor-zone { font-weight: 600; font-size: 0.95rem; margin-bottom: 2px; color: var(--accent-blue); }
-.sensor-id { font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 10px; }
+.sensor-id { font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
 .zone-sensor-count { display: inline-block; background: rgba(59,130,246,0.15); color: var(--accent-blue); padding: 1px 6px; border-radius: 8px; font-size: 0.68rem; font-weight: 600; margin-left: 4px; }
+.zone-status { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.5px; }
+.zone-status.status-normal { background: rgba(16,185,129,0.15); color: var(--accent-green); }
+.zone-status.status-warning { background: rgba(245,158,11,0.2); color: var(--accent-orange); }
+.zone-status.status-critical { background: rgba(239,68,68,0.2); color: var(--accent-red); }
 .metric { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.85rem; }
 .metric-val.high-co2 { color: var(--accent-red); font-weight: bold; }
 .last-updated { font-size: 0.7rem; color: var(--text-secondary); text-align: right; margin-top: 8px; }
 
 @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes pulseRed { 0%, 100% { box-shadow: 0 0 12px rgba(239,68,68,0.3); } 50% { box-shadow: 0 0 20px rgba(239,68,68,0.5); } }
 
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--bg-dark); }
