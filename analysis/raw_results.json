@@ -1,0 +1,118 @@
+{
+  "mqtt": [
+    {
+      "label": "Light Load",
+      "count": 10,
+      "received": 10,
+      "success_rate_pct": 100.0,
+      "total_time_s": 0.003,
+      "avg_latency_ms": 1.28,
+      "median_latency_ms": 1.26,
+      "min_latency_ms": 0.83,
+      "max_latency_ms": 1.72,
+      "p95_latency_ms": 1.72,
+      "throughput_msg_per_s": 3670.1
+    },
+    {
+      "label": "Medium Load",
+      "count": 50,
+      "received": 50,
+      "success_rate_pct": 100.0,
+      "total_time_s": 0.006,
+      "avg_latency_ms": 2.26,
+      "median_latency_ms": 2.11,
+      "min_latency_ms": 0.57,
+      "max_latency_ms": 3.36,
+      "p95_latency_ms": 3.31,
+      "throughput_msg_per_s": 8751.8
+    },
+    {
+      "label": "High Load",
+      "count": 100,
+      "received": 100,
+      "success_rate_pct": 100.0,
+      "total_time_s": 0.011,
+      "avg_latency_ms": 4.47,
+      "median_latency_ms": 4.26,
+      "min_latency_ms": 0.34,
+      "max_latency_ms": 7.94,
+      "p95_latency_ms": 7.82,
+      "throughput_msg_per_s": 8722.6
+    },
+    {
+      "label": "Stress Load",
+      "count": 500,
+      "received": 500,
+      "success_rate_pct": 100.0,
+      "total_time_s": 0.055,
+      "avg_latency_ms": 30.77,
+      "median_latency_ms": 32.69,
+      "min_latency_ms": 0.46,
+      "max_latency_ms": 49.35,
+      "p95_latency_ms": 48.53,
+      "throughput_msg_per_s": 9135.9
+    }
+  ],
+  "polling": [
+    {
+      "label": "Fast Poll  (0.5s interval)",
+      "poll_interval_s": 0.5,
+      "total_duration_s": 15,
+      "total_reads": 30,
+      "stale_reads": 27,
+      "stale_pct": 90.0,
+      "errors": 0,
+      "avg_response_time_ms": 15.3,
+      "median_response_time_ms": 12.55,
+      "p95_response_time_ms": 25.04,
+      "max_response_time_ms": 44.52,
+      "effective_event_latency_ms": 250.0,
+      "throughput_req_per_s": 2.0
+    },
+    {
+      "label": "Normal Poll (1s interval)",
+      "poll_interval_s": 1.0,
+      "total_duration_s": 20,
+      "total_reads": 20,
+      "stale_reads": 16,
+      "stale_pct": 80.0,
+      "errors": 0,
+      "avg_response_time_ms": 17.94,
+      "median_response_time_ms": 21.22,
+      "p95_response_time_ms": 24.71,
+      "max_response_time_ms": 24.71,
+      "effective_event_latency_ms": 500.0,
+      "throughput_req_per_s": 1.0
+    },
+    {
+      "label": "Slow Poll   (2s interval)",
+      "poll_interval_s": 2.0,
+      "total_duration_s": 20,
+      "total_reads": 10,
+      "stale_reads": 6,
+      "stale_pct": 60.0,
+      "errors": 0,
+      "avg_response_time_ms": 17.03,
+      "median_response_time_ms": 16.94,
+      "p95_response_time_ms": 21.56,
+      "max_response_time_ms": 21.56,
+      "effective_event_latency_ms": 1000.0,
+      "throughput_req_per_s": 0.5
+    },
+    {
+      "label": "Very Slow Poll (5s interval)",
+      "poll_interval_s": 5.0,
+      "total_duration_s": 25,
+      "total_reads": 5,
+      "stale_reads": 0,
+      "stale_pct": 0.0,
+      "errors": 0,
+      "avg_response_time_ms": 16.61,
+      "median_response_time_ms": 18.11,
+      "p95_response_time_ms": 20.55,
+      "max_response_time_ms": 20.55,
+      "effective_event_latency_ms": 2500.0,
+      "throughput_req_per_s": 0.2
+    }
+  ]
+}

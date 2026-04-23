@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCity Real-Time Dashboard — 300 Nodes</title>
+    <meta name="description" content="SmartCity IoT Platform real-time dashboard monitoring 300 air quality sensors across 30 campus zones.">
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Chart.js for real-time graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                SmartCity IoT Platform
+            </div>
+            <div class="status-indicator">
+                <span class="dot" id="connection-dot"></span>
+                <span id="connection-text">Connecting...</span>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <section class="stats-bar" id="stats-bar">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-nodes">0</div>
+                <div class="stat-label">Active Nodes</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-zones">0</div>
+                <div class="stat-label">Campus Zones</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-avg-co2">--</div>
+                <div class="stat-label">Avg CO₂ (ppm)</div>
+            </div>
+            <div class="stat-card stat-card-alert">
+                <div class="stat-value" id="stat-alerts">0</div>
+                <div class="stat-label">Active Alerts</div>
+            </div>
+        </section>
+
+        <!-- Main Content Grid -->
+        <main class="dashboard-grid">
+
+            <!-- Left Column: Alerts & Chart -->
+            <div class="left-col">
+                <!-- Alerts Panel -->
+                <section class="panel alerts-panel">
+                    <div class="panel-header">
+                        <h2>Active Alerts</h2>
+                        <span class="badge" id="alert-count">0</span>
+                    </div>
+                    <div class="alerts-list" id="alerts-container">
+                        <div class="no-alerts">No active alerts. Air quality is good across all 30 zones.</div>
+                    </div>
+                </section>
+
+                <!-- Chart Panel -->
+                <section class="panel chart-panel">
+                    <div class="panel-header">
+                        <h2>Real-Time CO₂ Levels by Zone (30 Zones)</h2>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="co2Chart"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Zone Status Grid -->
+            <div class="right-col">
+                <section class="panel">
+                    <div class="panel-header">
+                        <h2>Live Zone Readings</h2>
+                        <span class="badge zone-count-badge" id="zone-count-badge">0 zones</span>
+                    </div>
+                    <div class="sensor-grid" id="sensor-grid">
+                        <!-- Zone cards will be injected here by JS -->
+                    </div>
+                </section>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="/static/dashboard.js"></script>
+</body>
+</html>
